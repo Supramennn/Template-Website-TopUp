@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" fill="none">
+  <defs>
+    <linearGradient id="logo-gradient" x1="0" y1="0" x2="240" y2="80" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22D3FF"/>
+      <stop offset="1" stop-color="#00A3FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 58 42 18h14L32 58H18Z" fill="url(#logo-gradient)"/>
+  <path d="M42 58 66 18h14L56 58H42Z" fill="#E6F0FF" fill-opacity=".9"/>
+  <text x="94" y="53" fill="#E6F0FF" font-family="Orbitron, Inter, sans-serif" font-size="28" font-weight="700" letter-spacing="2">NEXUS</text>
+</svg>

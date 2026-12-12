@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D1117"/>
+      <stop offset="1" stop-color="#1C2530"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="160" y1="110" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="64" fill="url(#bg)"/>
+  <path d="M160 240 256 130l96 110v120H160V240Z" fill="none" stroke="url(#metal)" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M206 300h100M256 200v160" stroke="#E6F0FF" stroke-opacity=".55" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="256" cy="200" r="26" fill="url(#metal)"/>
+  <text x="256" y="430" text-anchor="middle" fill="#E6F0FF" font-family="Orbitron, Inter, sans-serif" font-size="32" font-weight="700" letter-spacing="4">PUBG MOBILE</text>
+</svg>

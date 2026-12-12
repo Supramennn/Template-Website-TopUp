@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #050b1a;
+  --surface: #0b1530;
+  --surface-2: #122046;
+  --primary: #00a3ff;
+  --neon: #22d3ff;
+  --text: #e6f0ff;
+  --muted: #8fa3c7;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+
+  --primary-contrast: #02101f;
+  --border: color-mix(in srgb, var(--text) 12%, transparent);
+  --border-strong: color-mix(in srgb, var(--neon) 45%, transparent);
+  --shadow-glow: 0 0 12px color-mix(in srgb, var(--neon) 45%, transparent);
+
+  --brand-font-display: "Betron", "Orbitron", system-ui, sans-serif;
+  --brand-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shape-pill: 999px;
+
+  --container: 1200px;
+}
