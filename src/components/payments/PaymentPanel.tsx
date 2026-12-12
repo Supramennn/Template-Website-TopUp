@@ -207,7 +207,12 @@ export function PaymentPanel({
         </ul>
       </div>
 
-      {expired ? (
+      {!clientKey ? (
+        <Alert tone="warning" title="Pembayaran belum tersedia">
+          Integrasi Midtrans belum dikonfigurasi. Hubungi admin melalui WhatsApp
+          untuk menyelesaikan pesanan ini.
+        </Alert>
+      ) : expired ? (
         <Alert tone="warning" title="Batas waktu pembayaran habis">
           Pesanan ini sudah kedaluwarsa dan tidak dapat dibayar. Silakan buat
           pesanan baru.

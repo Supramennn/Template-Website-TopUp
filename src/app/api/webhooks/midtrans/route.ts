@@ -8,11 +8,14 @@ import {
 import { isMidtransSignatureValid } from "@/lib/midtrans/signature";
 import { fetchMidtransStatus } from "@/lib/midtrans/status";
 import { getOrderByCode } from "@/lib/orders/get";
+import { fulfillOrder } from "@/lib/orders/fulfillment";
 import {
   flagOrderForReview,
   transitionOrder,
+  updateOrderMeta,
 } from "@/lib/orders/transitions";
 import { recordMidtransStatus } from "@/lib/payments/record";
+import { notifyAdmin } from "@/lib/notify/whatsapp";
 import {
   markWebhookProcessed,
   recordWebhookEvent,
@@ -142,6 +145,16 @@ export async function POST(request: Request) {
       return json({ received: true }, 200);
     }
 
+    if (status.order_id && status.order_id !== order.order_code) {
+      console.error("Order ID status Midtrans tidak cocok.", {
+        orderCode: order.order_code,
+        statusOrderId: status.order_id,
+      });
+      await flagOrderForReview(order.id, "MIDTRANS_ORDER_MISMATCH");
+      await markWebhookProcessed(eventKey);
+      return json({ received: true }, 200);
+    }
+
     const confirmedAmount = parseMidtransAmount(status.gross_amount);
 
     if (confirmedAmount === null || confirmedAmount !== order.total) {
@@ -151,6 +164,9 @@ export async function POST(request: Request) {
         confirmed: status.gross_amount,
       });
       await flagOrderForReview(order.id, "NOMINAL_MISMATCH");
+      await notifyAdmin(
+        `Nominal Midtrans tidak cocok untuk ${order.order_code}. Order tidak diproses.`,
+      );
       await markWebhookProcessed(eventKey);
       return json({ received: true }, 200);
     }
@@ -167,20 +183,53 @@ export async function POST(request: Request) {
     });
 
     if (effect === "paid") {
+      const expiredByTime = new Date(order.expires_at).getTime() <= Date.now();
+      // Capture berstatus challenge yang kemudian disetujui Midtrans harus bisa
+      // lanjut otomatis; review fraud sudah selesai pada notifikasi ini.
+      const wasFraudReview =
+        order.needs_review &&
+        (order.review_reason ?? "").startsWith("MIDTRANS_REVIEW_");
       const transitioned = await transitionOrder({
         orderId: order.id,
         from: "AWAITING_PAYMENT",
         to: "PAID",
       });
 
-      if (!transitioned) {
-        if (order.status === "EXPIRED") {
-          console.error(
-            "Pembayaran masuk setelah order kedaluwarsa.",
-            { orderCode: order.order_code },
+      if (transitioned) {
+        if (expiredByTime) {
+          // Dana sudah masuk setelah batas waktu. Jangan kirim item otomatis;
+          // admin memutuskan kirim atau refund.
+          console.error("Pembayaran diterima setelah batas waktu order.", {
+            orderCode: order.order_code,
+          });
+          await flagOrderForReview(transitioned.id, "PAYMENT_AFTER_EXPIRY");
+          await notifyAdmin(
+            `Pembayaran ${order.order_code} masuk setelah batas waktu. Perlu keputusan admin (kirim atau refund).`,
           );
-          await flagOrderForReview(order.id, "PAYMENT_AFTER_EXPIRY");
+        } else {
+          if (wasFraudReview) {
+            await updateOrderMeta({
+              orderId: order.id,
+              statuses: ["PAID"],
+              patch: { needs_review: false, review_reason: null },
+            });
+          }
+          // Fulfillment dijalankan sinkron agar status cepat terlihat. Jika adapter
+          // supplier lambat, pindahkan ke queue — TODO(fase hardening).
+          await fulfillOrder(transitioned.id);
         }
+      } else if (order.status === "EXPIRED") {
+        console.error(
+          "Pembayaran masuk setelah order kedaluwarsa.",
+          { orderCode: order.order_code },
+        );
+        await flagOrderForReview(order.id, "PAYMENT_AFTER_EXPIRY");
+        await notifyAdmin(
+          `Pembayaran masuk setelah ${order.order_code} kedaluwarsa. Perlu refund manual atau tinjauan admin.`,
+        );
+      } else if (order.status === "PAID" || order.status === "PROCESSING") {
+        // Webhook ganda/lanjutan: pastikan fulfillment tetap berjalan.
+        await fulfillOrder(order.id);
       }
     } else if (effect === "expired") {
       if (order.status === "AWAITING_PAYMENT") {
@@ -204,6 +253,9 @@ export async function POST(request: Request) {
       await flagOrderForReview(
         order.id,
         `MIDTRANS_REVIEW_${status.transaction_status}`.toUpperCase(),
+      );
+      await notifyAdmin(
+        `Transaksi ${order.order_code} perlu ditinjau (${status.transaction_status}).`,
       );
     }
 

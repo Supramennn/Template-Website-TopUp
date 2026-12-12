@@ -4,12 +4,13 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { computeTotals } from "@/lib/pricing";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { parseGameFieldOptions, type GameField } from "@/lib/game-fields";
+import { notifyOrderCreated } from "@/lib/notify/whatsapp";
 import type { CheckoutInput } from "@/lib/validation/checkout";
 import {
   InvalidFieldConfigurationError,
   validateTargetData,
 } from "@/lib/validation/target";
-import type { OrderStatus, ProductSnapshot } from "./types";
+import type { OrderStatus, OrderRecord, ProductSnapshot } from "./types";
 import { OrderError } from "./errors";
 import { createOrderCode } from "./code";
 
@@ -229,11 +230,18 @@ export async function createGuestOrder(
         contact_email: input.contactEmail || null,
         expires_at: expiresAt,
       })
-      .select("order_code, status")
+      .select("*")
       .single();
 
     if (!insertError && inserted) {
-      const order = inserted as ExistingOrder;
+      const order = inserted as OrderRecord;
+
+      try {
+        await notifyOrderCreated(order);
+      } catch (error) {
+        console.error("Notifikasi pesanan baru gagal dikirim.", error);
+      }
+
       return {
         orderCode: order.order_code,
         status: order.status,

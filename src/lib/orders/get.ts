@@ -4,17 +4,18 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { OrderRecord } from "@/lib/orders/types";
 
-export async function getOrderByCode(
-  orderCode: string,
+async function findOrder(
+  column: "order_code" | "id" | "supplier_ref",
+  value: string,
 ): Promise<OrderRecord | null> {
   if (!isSupabaseConfigured()) return null;
-  if (!orderCode || orderCode.length > 50) return null;
+  if (!value || value.length > 100) return null;
 
   try {
     const { data, error } = await getAdminClient()
       .from("orders")
       .select("*")
-      .eq("order_code", orderCode)
+      .eq(column, value)
       .maybeSingle();
 
     if (error) throw error;
@@ -23,4 +24,16 @@ export async function getOrderByCode(
     console.error("Gagal membaca order.", error);
     return null;
   }
+}
+
+export function getOrderByCode(orderCode: string) {
+  return findOrder("order_code", orderCode);
+}
+
+export function getOrderById(orderId: string) {
+  return findOrder("id", orderId);
+}
+
+export function getOrderBySupplierRef(refId: string) {
+  return findOrder("supplier_ref", refId);
 }
