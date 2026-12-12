@@ -21,7 +21,7 @@ export async function createSupabaseServerClient() {
           });
         } catch {
           // Server Component tidak boleh menulis cookie. Refresh sesi
-          // ditangani middleware.
+          // ditangani proxy (src/proxy.ts).
         }
       },
     },

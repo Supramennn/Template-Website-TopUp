@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createGuestOrder } from "@/lib/orders/create";
 import { OrderError } from "@/lib/orders/errors";
+import { reportServerError } from "@/lib/monitoring";
 import { limitOrderCreation } from "@/lib/ratelimit";
 import { getClientIp } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -9,6 +10,8 @@ import { checkoutSchema, zodFieldErrors } from "@/lib/validation/checkout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const MAX_BODY_BYTES = 100_000;
 
 function json(
   body: Record<string, unknown>,
@@ -43,7 +46,25 @@ export async function POST(request: Request) {
 
   let payload: unknown;
   try {
-    payload = await request.json();
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return json(
+        { error: "Body permintaan terlalu besar.", code: "PAYLOAD_TOO_LARGE" },
+        413,
+      );
+    }
+
+    const rawBody = await request.text();
+
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
+      return json(
+        { error: "Body permintaan terlalu besar.", code: "PAYLOAD_TOO_LARGE" },
+        413,
+      );
+    }
+
+    payload = JSON.parse(rawBody);
   } catch {
     return json(
       { error: "Body permintaan tidak valid.", code: "INVALID_JSON" },
@@ -102,7 +123,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("Gagal membuat order.", error);
+    reportServerError("Gagal membuat order.", error);
     return json(
       {
         error:

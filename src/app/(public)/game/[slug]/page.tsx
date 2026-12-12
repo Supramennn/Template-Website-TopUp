@@ -46,6 +46,18 @@ export async function generateMetadata({
     title: `Top Up ${detail.game.name}`,
     description,
     alternates: { canonical: `/game/${detail.game.slug}` },
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      title: `Top Up ${detail.game.name}`,
+      description,
+      url: `/game/${detail.game.slug}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `Top Up ${detail.game.name}`,
+      description,
+    },
   };
 }
 

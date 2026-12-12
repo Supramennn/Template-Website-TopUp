@@ -2,23 +2,15 @@ import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 
 import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteUrl } from "@/lib/site-url";
 
 import "./globals.css";
-
-function siteUrl() {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL;
-  try {
-    return new URL(raw ?? "http://localhost:3000");
-  } catch {
-    return new URL("http://localhost:3000");
-  }
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
 
   return {
-    metadataBase: siteUrl(),
+    metadataBase: getSiteUrl(),
     title: {
       default: `${settings.name} — ${settings.tagline}`,
       template: `%s · ${settings.name}`,
@@ -32,6 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "id_ID",
       siteName: settings.name,
+      title: `${settings.name} — ${settings.tagline}`,
+      description: settings.description,
+      url: "/",
+    },
+    twitter: {
+      card: "summary_large_image",
       title: `${settings.name} — ${settings.tagline}`,
       description: settings.description,
     },

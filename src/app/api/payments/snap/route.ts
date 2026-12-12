@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { reportServerError } from "@/lib/monitoring";
 import { OrderError } from "@/lib/orders/errors";
 import { startSnapPayment } from "@/lib/payments/create";
 import { limitOrderLookup } from "@/lib/ratelimit";
@@ -9,6 +10,8 @@ import { orderCodeSchema } from "@/lib/validation/order-code";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const MAX_BODY_BYTES = 10_000;
 
 const bodySchema = z.object({
   orderCode: orderCodeSchema,
@@ -48,7 +51,25 @@ export async function POST(request: Request) {
 
   let payload: unknown;
   try {
-    payload = await request.json();
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return json(
+        { error: "Body permintaan terlalu besar.", code: "PAYLOAD_TOO_LARGE" },
+        413,
+      );
+    }
+
+    const rawBody = await request.text();
+
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
+      return json(
+        { error: "Body permintaan terlalu besar.", code: "PAYLOAD_TOO_LARGE" },
+        413,
+      );
+    }
+
+    payload = JSON.parse(rawBody);
   } catch {
     return json(
       { error: "Body permintaan tidak valid.", code: "INVALID_JSON" },
@@ -85,7 +106,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("Gagal memulai pembayaran Snap.", error);
+    reportServerError("Gagal memulai pembayaran Snap.", error);
     return json(
       {
         error: "Pembayaran belum dapat dimulai. Silakan coba lagi.",

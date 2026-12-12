@@ -14,6 +14,7 @@ import {
   transitionOrder,
   updateOrderMeta,
 } from "@/lib/orders/transitions";
+import { reportServerError } from "@/lib/monitoring";
 import { recordMidtransStatus } from "@/lib/payments/record";
 import { notifyAdmin } from "@/lib/notify/whatsapp";
 import {
@@ -60,9 +61,15 @@ export async function POST(request: Request) {
     );
   }
 
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return json({ error: "Body terlalu besar.", code: "PAYLOAD_TOO_LARGE" }, 413);
+  }
+
   const rawBody = await request.text();
 
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
     return json({ error: "Body terlalu besar.", code: "PAYLOAD_TOO_LARGE" }, 413);
   }
 
@@ -115,7 +122,9 @@ export async function POST(request: Request) {
       signatureValid,
     });
   } catch (error) {
-    console.error("Gagal mencatat webhook Midtrans.", error);
+    reportServerError("Gagal mencatat webhook Midtrans.", error, {
+      orderCode: notification.order_id,
+    });
     recorded = false;
   }
 
@@ -262,7 +271,9 @@ export async function POST(request: Request) {
     await markWebhookProcessed(eventKey);
     return json({ received: true }, 200);
   } catch (error) {
-    console.error("Gagal memproses webhook Midtrans.", error);
+    reportServerError("Gagal memproses webhook Midtrans.", error, {
+      orderCode: notification.order_id,
+    });
     // Biarkan Midtrans mengirim ulang; transisi status bersifat idempoten.
     return json(
       { error: "Notifikasi belum selesai diproses.", code: "PROCESSING_ERROR" },

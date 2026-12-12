@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 
 import { reconcileSupplierOrder } from "@/lib/orders/fulfillment";
+import { reportServerError } from "@/lib/monitoring";
 import { getSupplierAdapter, SupplierConfigError } from "@/lib/supplier";
 import {
   markWebhookProcessed,
@@ -51,9 +52,15 @@ export async function POST(request: Request) {
     return json({ error: "Secret callback tidak valid.", code: "UNAUTHORIZED" }, 401);
   }
 
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return json({ error: "Body terlalu besar.", code: "PAYLOAD_TOO_LARGE" }, 413);
+  }
+
   const rawBody = await request.text();
 
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
     return json({ error: "Body terlalu besar.", code: "PAYLOAD_TOO_LARGE" }, 413);
   }
 
@@ -72,13 +79,25 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const callback = await adapter.parseCallback(
-    new Request(request.url, {
-      method: "POST",
-      headers: request.headers,
-      body: rawBody,
-    }),
-  );
+  let callback;
+
+  try {
+    callback = await adapter.parseCallback(
+      new Request(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body: rawBody,
+      }),
+    );
+  } catch (error) {
+    reportServerError("Gagal membaca callback supplier.", error, {
+      adapter: adapter.name,
+    });
+    return json(
+      { error: "Payload callback tidak dapat diproses.", code: "INVALID_CALLBACK" },
+      400,
+    );
+  }
 
   if (!callback || !callback.refId) {
     return json(
@@ -105,7 +124,9 @@ export async function POST(request: Request) {
       signatureValid: true,
     });
   } catch (error) {
-    console.error("Gagal mencatat callback supplier.", error);
+    reportServerError("Gagal mencatat callback supplier.", error, {
+      refId: callback.refId,
+    });
     return json({ error: "Gagal mencatat callback.", code: "STORAGE_ERROR" }, 500);
   }
 
@@ -119,7 +140,9 @@ export async function POST(request: Request) {
 
     return json({ received: true, outcome }, 200);
   } catch (error) {
-    console.error("Gagal memproses callback supplier.", error);
+    reportServerError("Gagal memproses callback supplier.", error, {
+      refId: callback.refId,
+    });
     return json(
       { error: "Callback belum selesai diproses.", code: "PROCESSING_ERROR" },
       500,

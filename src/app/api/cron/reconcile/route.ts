@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 
 import { notifyAdmin } from "@/lib/notify/whatsapp";
+import { reportServerError } from "@/lib/monitoring";
 import { fulfillOrder } from "@/lib/orders/fulfillment";
 import { startRefundForOrder } from "@/lib/orders/refund";
 import {
@@ -168,7 +169,7 @@ async function handle(request: Request) {
     const summary = await runReconcile();
     return json({ ok: true, ...summary }, 200);
   } catch (error) {
-    console.error("Cron rekonsiliasi gagal.", error);
+    reportServerError("Cron rekonsiliasi gagal.", error);
     return json({ error: "Rekonsiliasi gagal.", code: "INTERNAL_ERROR" }, 500);
   }
 }

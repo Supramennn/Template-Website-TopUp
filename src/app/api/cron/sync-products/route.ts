@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 
+import { reportServerError } from "@/lib/monitoring";
 import { SupplierConfigError } from "@/lib/supplier";
 import { syncSupplierProducts } from "@/lib/supplier/sync";
 
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
       );
     }
 
-    console.error("Cron sinkronisasi produk gagal.", error);
+    reportServerError("Cron sinkronisasi produk gagal.", error);
     return NextResponse.json(
       { error: "Sinkronisasi produk gagal." },
       { status: 500, headers: { "Cache-Control": "no-store" } },
