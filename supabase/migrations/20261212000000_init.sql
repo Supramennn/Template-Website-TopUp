@@ -433,12 +433,11 @@ using (
   )
 );
 
-create policy "products_public_read_active"
+create policy "products_public_read_active_game"
 on public.products for select
 to anon, authenticated
 using (
-  is_active = true
-  and exists (
+  exists (
     select 1 from public.games
     where games.id = products.game_id
       and games.is_active = true

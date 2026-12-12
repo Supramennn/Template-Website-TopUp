@@ -34,7 +34,7 @@ function Logo({ settings }: { settings: SiteConfig }) {
 function SearchForm({ className }: { className?: string }) {
   return (
     <form
-      action="/"
+      action="/#katalog"
       method="get"
       role="search"
       className={`relative ${className ?? ""}`}

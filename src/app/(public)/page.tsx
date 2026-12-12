@@ -1,6 +1,7 @@
-import {
-  ButtonLink,
-} from "@/components/ui/Button";
+import { Suspense } from "react";
+
+import { GameCatalog } from "@/components/game/GameCatalog";
+import { ButtonLink } from "@/components/ui/Button";
 import {
   ClockIcon,
   GamepadIcon,
@@ -9,6 +10,8 @@ import {
   SparkIcon,
   ZapIcon,
 } from "@/components/ui/icons";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { getActiveGames } from "@/lib/catalog";
 import { getSiteSettings } from "@/lib/site-settings";
 
 const features = [
@@ -33,7 +36,10 @@ const features = [
 ];
 
 export default async function HomePage() {
-  const settings = await getSiteSettings();
+  const [settings, games] = await Promise.all([
+    getSiteSettings(),
+    getActiveGames(),
+  ]);
 
   return (
     <>
@@ -57,7 +63,7 @@ export default async function HomePage() {
             </p>
 
             <form
-              action="/"
+              action="/#katalog"
               method="get"
               role="search"
               className="relative max-w-xl"
@@ -106,7 +112,7 @@ export default async function HomePage() {
                     Pesanan contoh
                   </p>
                   <p className="font-display text-lg font-semibold text-ink">
-                    TRX-8KQ2M4
+                    TRX-8KQ2M4R7T2WX9
                   </p>
                 </div>
                 <span className="rounded-[var(--radius-pill)] border border-success/40 bg-success/10 px-3 py-1 text-xs font-semibold text-success">
@@ -147,16 +153,20 @@ export default async function HomePage() {
       </section>
 
       <section id="katalog" className="container-page scroll-mt-20 py-14 sm:py-16">
-        <div className="mb-8 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neon">
-            Katalog
-          </p>
-          <h2 className="mt-2 text-2xl sm:text-3xl">Pilih game favoritmu</h2>
-          <p className="mt-2 text-sm text-muted">
-            Katalog game aktif akan tampil di sini setelah migrasi dan seed
-            database dijalankan.
-          </p>
-        </div>
+        <Suspense
+          fallback={
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-6">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index}>
+                  <Skeleton className="aspect-square" label="Memuat katalog" />
+                  <Skeleton className="mt-2 h-4 w-3/4 rounded" />
+                </div>
+              ))}
+            </div>
+          }
+        >
+          <GameCatalog games={games} />
+        </Suspense>
       </section>
 
       <section className="container-page py-14 sm:py-16">
