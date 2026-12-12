@@ -51,6 +51,14 @@ export function SiteFooter({ settings }: { settings: SiteConfig }) {
                 Katalog Game
               </Link>
             </li>
+            <li>
+              <Link
+                href="/cek-pesanan"
+                className="inline-flex min-h-8 items-center text-sm text-muted transition hover:text-neon"
+              >
+                Cek Pesanan
+              </Link>
+            </li>
           </ul>
         </div>
 

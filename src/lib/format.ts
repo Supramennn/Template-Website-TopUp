@@ -36,3 +36,13 @@ export function maskPhone(phone: string) {
   if (digits.length < 6) return "••••";
   return `${digits.slice(0, 3)}••••${digits.slice(-3)}`;
 }
+
+export function maskEmail(email: string) {
+  const [name, domain] = email.split("@");
+
+  if (!name || !domain) return "••••";
+
+  const visible = name.slice(0, Math.min(2, name.length));
+
+  return `${visible}••••@${domain}`;
+}
