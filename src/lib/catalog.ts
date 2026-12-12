@@ -13,7 +13,7 @@ const GAME_COLUMNS =
   "id, slug, name, publisher, image_url, description, sort_order";
 
 const PRODUCT_COLUMNS =
-  "id, game_id, name, sku, supplier_sku, base_price, margin_type, margin_value, sell_price, is_active, sort_order";
+  "id, game_id, name, sku, supplier_sku, base_price, margin_type, margin_value, sell_price, is_active, supplier_active, sort_order";
 
 const FIELD_COLUMNS =
   "id, game_id, key, label, type, required, regex, options, sort_order";

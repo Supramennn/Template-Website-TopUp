@@ -74,12 +74,19 @@ async function checkLimit(
   limit: number,
   window: Duration,
   windowMs: number,
+  failClosed = false,
 ): Promise<LimitResult> {
+  const enforceFailClosed = failClosed && process.env.NODE_ENV === "production";
   const redis = getRedis();
 
   // Fallback in-memory hanya untuk development atau saat Upstash belum diisi.
   // Pada serverless, fallback ini tidak konsisten antar instance.
   if (!redis) {
+    if (enforceFailClosed) {
+      console.error("Upstash wajib aktif untuk rate limit login admin di production.");
+      return { success: false, remaining: 0, reset: Date.now() + windowMs };
+    }
+
     if (!globalStore.__topupRateLimitWarned) {
       console.warn(
         "Upstash belum dikonfigurasi. Rate limit memakai fallback in-memory.",
@@ -109,7 +116,10 @@ async function checkLimit(
 
     return await limiter.limit(identifier);
   } catch (error) {
-    console.error("Rate limit Upstash gagal, memakai fallback in-memory.", error);
+    console.error("Rate limit Upstash gagal.", error);
+    if (enforceFailClosed) {
+      return { success: false, remaining: 0, reset: Date.now() + windowMs };
+    }
     return memoryLimit(`${name}:${identifier}`, limit, windowMs);
   }
 }
@@ -123,5 +133,5 @@ export function limitOrderLookup(identifier: string) {
 }
 
 export function limitAdminLogin(identifier: string) {
-  return checkLimit("admin-login", identifier, 5, "10 m", 600_000);
+  return checkLimit("admin-login", identifier, 5, "10 m", 600_000, true);
 }

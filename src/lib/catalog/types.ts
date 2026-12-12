@@ -21,6 +21,7 @@ export interface Product {
   margin_value: number;
   sell_price: number;
   is_active: boolean;
+  supplier_active: boolean;
   sort_order: number;
 }
 

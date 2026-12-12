@@ -160,8 +160,14 @@ export async function fulfillOrder(
     return "skipped";
   }
 
-  // Order yang ditandai untuk tinjauan admin tidak boleh diproses otomatis.
-  if (order.needs_review) return "review";
+  // Admin dapat meminta cek status supplier secara eksplisit, tetapi bukan
+  // mengirim ulang order PROCESSING dengan referensi baru.
+  if (
+    order.needs_review &&
+    !(options?.forceCheck && order.status === "PROCESSING")
+  ) {
+    return "review";
+  }
 
   let adapter: SupplierAdapter;
 

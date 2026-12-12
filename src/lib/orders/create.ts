@@ -23,6 +23,7 @@ interface ProductRow {
   base_price: number;
   sell_price: number;
   is_active: boolean;
+  supplier_active: boolean;
   game:
     | {
         id: string;
@@ -97,7 +98,7 @@ export async function createGuestOrder(
   const { data: productData, error: productError } = await admin
     .from("products")
     .select(
-      "id, game_id, name, sku, supplier_sku, base_price, sell_price, is_active, game:games!inner(id, slug, name, is_active)",
+      "id, game_id, name, sku, supplier_sku, base_price, sell_price, is_active, supplier_active, game:games!inner(id, slug, name, is_active)",
     )
     .eq("id", input.productId)
     .maybeSingle();
@@ -124,6 +125,13 @@ export async function createGuestOrder(
     throw new OrderError("Nominal ini sedang tidak tersedia.", {
       status: 409,
       code: "PRODUCT_INACTIVE",
+    });
+  }
+
+  if (!product.supplier_active) {
+    throw new OrderError("Supplier belum menyediakan nominal ini.", {
+      status: 409,
+      code: "SUPPLIER_PRODUCT_UNAVAILABLE",
     });
   }
 

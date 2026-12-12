@@ -13,7 +13,7 @@ export function ProductCard({
   selected: boolean;
   onSelect: (product: Product) => void;
 }) {
-  const disabled = !product.is_active;
+  const disabled = !product.is_active || !product.supplier_active;
 
   return (
     <button
@@ -37,7 +37,7 @@ export function ProductCard({
       </span>
       {disabled ? (
         <span className="mt-1 block text-[11px] font-medium text-muted">
-          Tidak tersedia
+          {product.supplier_active ? "Tidak aktif" : "Supplier belum tersedia"}
         </span>
       ) : null}
       {selected ? (

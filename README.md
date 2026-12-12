@@ -1,7 +1,7 @@
 # Template Website Top Up Game (Nexus Diji)
 
 Template white-label top up game berbasis Next.js App Router, Supabase, dan Midtrans Snap.
-Cakupan saat ini: MVP F-01 s.d. F-16 (kecuali panel admin yang menyusul di fase berikutnya).
+Cakupan saat ini: MVP F-01 s.d. F-16, termasuk panel admin.
 
 ## Stack
 
@@ -24,6 +24,34 @@ npm run dev                  # next dev --webpack
 
 Jalankan migrasi SQL di `supabase/migrations` berurutan, lalu `supabase/seed.sql`.
 Tanpa env Supabase, katalog kosong dan halaman pesanan mengembalikan 404.
+
+## Setup admin untuk klien baru
+
+1. Terapkan semua file SQL di `supabase/migrations` secara berurutan, termasuk migrasi admin terbaru, lalu jalankan `supabase/seed.sql`.
+2. Buat akun pemilik toko di Supabase Dashboard pada Authentication > Users. Registrasi publik tidak disediakan.
+3. Ubah role profil akun yang dibuat menjadi `admin` melalui SQL Editor Supabase:
+
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = '<UUID_USER_DARI_SUPABASE_AUTH>';
+   ```
+
+4. Isi kunci Supabase server, Midtrans, Upstash, Turnstile, supplier, dan `CRON_SECRET` pada environment deployment. Jangan kirim `SUPABASE_SERVICE_ROLE_KEY` ke browser.
+5. Masuk melalui `/admin/login`. Panel memiliki ringkasan, transaksi, game/field akun, produk/harga, laporan CSV, dan pengaturan white-label.
+
+Setiap mutasi Server Action memeriksa sesi Supabase dan role `admin` kembali di server. Endpoint ekspor laporan juga memeriksa role. Tindakan yang mengubah data penting dicatat di `audit_logs`. Untuk produksi, aktifkan MFA/2FA dan kebijakan masa sesi di konfigurasi Auth Supabase sesuai paket yang digunakan.
+
+### Margin dan sinkronisasi supplier
+
+Harga jual disimpan sebagai integer rupiah dan dihitung server-side:
+
+- Margin persentase: `round(harga_modal * (1 + margin / 100))`
+- Margin nominal: `harga_modal + margin`
+
+Database menolak harga jual di bawah harga modal. SKU produk harus dipasangkan dengan `supplier_sku` yang dikembalikan adapter agar sinkronisasi dapat memperbarui harga modal. Sinkronisasi manual tersedia di `/admin/produk`; Vercel Cron juga memanggil `/api/cron/sync-products` setiap hari pukul 04.00 UTC. Adapter mock menyediakan dua SKU contoh; sinkronisasi vendor asli belum dapat dipakai sebelum adapter klien dipilih dan dikonfigurasi.
+
+Ketersediaan produk dari admin (`is_active`) dan supplier (`supplier_active`) disimpan terpisah. Order ditolak jika salah satunya nonaktif. Jika adapter melaporkan supplier tidak tersedia atau gagal membaca saldo/katalog, produk yang terhubung ke supplier dinonaktifkan sementara, dicatat di audit log, dan admin diberi notifikasi WhatsApp best-effort.
 
 Perintah lain:
 
@@ -53,6 +81,10 @@ npm run build                # next build --webpack
 - `POST /api/webhooks/midtrans` — verifikasi signature SHA512 + konfirmasi status ke API Midtrans
 - `POST /api/webhooks/supplier` — callback supplier (shared secret, konfirmasi ulang ke adapter)
 - `GET|POST /api/cron/reconcile` — expire order, pulihkan PAID, cek PROCESSING, tandai pending lama, ulangi refund
+- `GET /api/cron/sync-products` — sinkron harga supplier terjadwal, dilindungi `CRON_SECRET`
+- `GET /api/admin/reports` — ekspor laporan CSV, hanya untuk role admin
+
+Panel admin tersedia pada `/admin/login` dan semua halaman operasional dilindungi role admin.
 
 ### Konfigurasi Midtrans
 
@@ -71,6 +103,7 @@ bila variabel tersebut tersedia di project.
 > Jadwal 5 menit memerlukan paket Vercel Pro. Di Hobby, cron dibatasi
 > (umumnya sekali sehari); gunakan scheduler eksternal yang memanggil endpoint
 > dengan header yang sama bila belum upgrade.
+Sinkron produk dijadwalkan harian dan juga dapat dijalankan manual dari admin.
 
 ## Alur status
 

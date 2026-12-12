@@ -3,6 +3,7 @@ import type {
   SupplierCallback,
   SupplierOrderRequest,
   SupplierOrderResult,
+  SupplierProduct,
 } from "../types";
 
 type MockOutcome = "success" | "pending" | "failed";
@@ -21,6 +22,23 @@ function getOutcome(): MockOutcome {
  */
 export class MockSupplierAdapter implements SupplierAdapter {
   name = "mock";
+
+  async listProducts(): Promise<SupplierProduct[]> {
+    return [
+      {
+        sku: "MOCK-MLBB-86",
+        name: "86 Diamond",
+        price: 20000,
+        isActive: true,
+      },
+      {
+        sku: "MOCK-FF-70",
+        name: "70 Diamond",
+        price: 10000,
+        isActive: true,
+      },
+    ];
+  }
 
   async createOrder(
     request: SupplierOrderRequest,

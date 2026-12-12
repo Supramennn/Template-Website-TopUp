@@ -161,7 +161,7 @@ erDiagram
 | `site_settings` | key (PK), value jsonb | F-13 |
 | `games` | id, slug (unik), name, publisher, image_url, description, is_active, sort_order | F-01, F-09 |
 | `game_fields` | id, game_id, key, label, type, required, regex, options jsonb, sort_order | F-02 |
-| `products` | id, game_id, name, sku, supplier_sku, base_price, margin_type (`percent`/`flat`), margin_value, sell_price, is_active, sort_order | F-03, F-10, F-16 |
+| `products` | id, game_id, name, sku, supplier_sku, base_price, margin_type (`percent`/`flat`), margin_value, sell_price, is_active, supplier_active, sort_order | F-03, F-10, F-16 |
 | `profiles` | id (= auth.users.id), name, phone, role (`customer`/`reseller`/`admin`), created_at | F-14, F-20 |
 | `orders` | id, order_code (unik, acak ≤ 50 karakter), idempotency_key (unik), profile_id (null untuk tamu), product_id, product_snapshot jsonb, target_data jsonb, subtotal, discount, fee, total, contact_phone, contact_email, status, supplier_ref, supplier_status, supplier_sn, expires_at, created_at, updated_at | F-04..F-07 |
 | `payments` | id, order_id, provider, gateway_order_id (unik), method, gross_amount, status, raw jsonb, paid_at | F-05 |
@@ -179,6 +179,7 @@ erDiagram
 - `sell_price >= base_price` ditegakkan di server dan constraint database.
 - Index: `orders(status, created_at)`, `orders(order_code)`, `payments(gateway_order_id)`.
 - RLS: tabel `orders`, `payments`, `refunds`, `webhook_events`, `audit_logs` tidak bisa diakses role `anon`; tulis/baca hanya lewat server (service role). Katalog (`games`, `products`, `game_fields`, `banners`) boleh dibaca publik untuk data yang aktif.
+- `products.is_active` menyimpan keputusan admin; `products.supplier_active` menyimpan ketersediaan terakhir dari supplier. Keduanya wajib aktif sebelum order dapat dibuat. Sinkronisasi dapat menonaktifkan produk saat supplier melaporkan tidak tersedia atau status saldo/layanan tidak dapat diperiksa.
 
 ---
 
